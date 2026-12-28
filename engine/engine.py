@@ -31,22 +31,40 @@ class Shape:
         return None
 
 class Entity:
-    def __init__(self, name:str, pos: tuple, shape:str, sizeXY: tuple,
-                 velocity: pyg.Vector2 = 0, speed:float = 0, color: tuple = RED):
+    def __init__(self, name: str, pos: tuple, shape: str, sizeXY: tuple,
+                 velocity: pyg.Vector2 = (0, 0), speed: float = 0, image: str = None, color: tuple = RED):
         self.name = name
         self.pos = pyg.Vector2(pos)
         self.shape = shape
         self.size = sizeXY
         self.velocity = pyg.Vector2(velocity)
         self.speed = speed
+        self.geometry = Shape(self.shape, self.pos, self.size)
         self.color = color
-        self.geometry = Shape(self.shape,self.pos,self.size)
+        self.image = None
+        if image:
+            loaded = pyg.image.load(image).convert_alpha()
+            self.image = pyg.transform.scale(loaded, sizeXY)
 
-    def update(self, dt:float):
+    def update(self, dt: float):
         self.pos += (self.velocity * self.speed) * dt
 
-    def render(self, screen:pyg.Surface):
-        self.geometry.generate(screen,pyg.Color(self.color))
+    def get_rect(self):
+        rect = pyg.Rect(self.pos, self.size)
+        if self.shape == "Circle" and not self.image:
+            radius = self.size[0]
+            rect = pyg.Rect(0, 0, radius * 2, radius * 2)
+            rect.center = self.pos
+        return rect
+
+    def collides_with(self, other: "Entity"):
+        return self.get_rect().colliderect(other.get_rect())
+
+    def render(self, screen: pyg.Surface):
+        if self.image:
+            screen.blit(self.image, self.pos)
+        else:
+            self.geometry.generate(screen, pyg.Color(self.color))
 
 class InputManager:
     def __init__(self):

@@ -14,6 +14,8 @@ def main():
     player = Entity("Player", (WIDTH/2, HEIGHT/2), "Rect", (45, 80), speed=320)
     scene = Scene()
     scene.add_entity(player)
+    wall = Entity("Wall", (800, 300), "Rect", (50, 150))
+    scene.add_entity(wall)
 
     running = True
     while running:
@@ -28,7 +30,10 @@ def main():
                                    Input.is_pressed("s") - Input.is_pressed("w"))
         if player.velocity:
             player.velocity.normalize_ip()
+        old_pos = player.pos.copy()
         scene.update(dt)
+        if player.collides_with(wall):
+            player.pos = old_pos
 
         screen.fill(settings.BG_Color)
         scene.render(screen)
