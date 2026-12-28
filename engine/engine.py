@@ -1,13 +1,20 @@
 import pygame as pyg
 
-WIDTH = 1280
-HEIGHT = 720
-FPS = 60
-delta_ = 0
 RED = (255,0,0)
-player_speed = 320.0
 Vector2D = lambda x,y: pyg.Vector2((x,y))
 
+class GameSettings:
+    def __init__(self, screen_width: int, screen_height: int, FPS_obj: float, BG_Color: pyg.Color = (0,0,0)):
+        self.BG_Color = BG_Color
+        self.screen_height = screen_height
+        self.screen_width = screen_width
+        self.FPS_objetive = FPS_obj
+        self.clock = pyg.time.Clock()
+    def FPS_tick(self):
+        return self.clock.tick(self.FPS_objetive)
+    def display_flip(self):
+        pyg.display.flip()
+    
 class Shape:
     def __init__(self, shape:str, pos: pyg.Vector2, size: tuple):
         self.shape = shape
@@ -17,29 +24,29 @@ class Shape:
     def generate(self,surface,coloros:pyg.Color):
         match self.shape:
             case "Rect":
-                form = pyg.Rect(self.size,self.pos)
+                form = pyg.Rect(self.pos,self.size)
                 pyg.draw.rect(surface,coloros,form)
             case "Circle":
                 pyg.draw.circle(surface,coloros,self.pos, self.size[0])
         return None
 
 class Entity:
-    def __init__(self, name:str, pos: tuple, shape:str, sizeXY: tuple, velocity: pyg.Vector2 = 0, speed:float = 0):
+    def __init__(self, name:str, pos: tuple, shape:str, sizeXY: tuple,
+                 velocity: pyg.Vector2 = 0, speed:float = 0, color: tuple = RED):
         self.name = name
         self.pos = pyg.Vector2(pos)
         self.shape = shape
         self.size = sizeXY
         self.velocity = pyg.Vector2(velocity)
         self.speed = speed
+        self.color = color
+        self.geometry = Shape(self.shape,self.pos,self.size)
 
     def update(self, dt:float):
-        print(type(self.velocity), self.velocity)
-        print(type(self.speed), self.speed)
         self.pos += (self.velocity * self.speed) * dt
 
     def render(self, screen:pyg.Surface):
-        geometry = Shape(self.shape,self.pos,self.size)
-        geometry.generate(screen,pyg.Color(RED))
+        self.geometry.generate(screen,pyg.Color(self.color))
 
 class InputManager:
     def __init__(self):
@@ -76,16 +83,12 @@ class InputManager:
             key = pyg.key.key_code(keyp)
         return self.keypress[key]
     
-    def is_just_pressed(self, keyp:str):
-        key = pyg.key.key_code(keyp)
-        if not key:
-            key = pyg.key.key_code(self.binds[keyp])
+    def is_just_pressed(self, keyp: str):
+        key = pyg.key.key_code(self.binds.get(keyp, keyp))
         return self.keyjustp[key]
-    
-    def is_just_released(self, keyp:str):
-        key = pyg.key.key_code(keyp)
-        if not key:
-            key = pyg.key.key_code(self.binds[keyp])
+
+    def is_just_released(self, keyp: str):
+        key = pyg.key.key_code(self.binds.get(keyp, keyp))
         return self.keyjustr[key]
 
 class Scene:
@@ -103,61 +106,9 @@ class Scene:
     
     def update(self,dt):
         for i in self.scenes:
-            self.scenes[i].velocity = Vector2D(0,0)
             self.scenes[i].update(dt)
     
     def render(self,scr):
         for i in self.scenes:
             self.scenes[i].render(scr)
-
-def ready() -> None:
-    pyg.init()
-    screen = pyg.display.set_mode((WIDTH, HEIGHT))
-    pyg.display.set_caption("Basic 2D Engine")
-    
-    process(screen)
-
-def process(screen: pyg.Surface):
-    running = True
-    global delta_
-    global player_speed
-    clock = pyg.time.Clock()
-    Input = InputManager()
-    player = Entity("Player",(WIDTH/2,HEIGHT/2),'Rect', (60,20), speed=320)
-    scene = Scene()
-    scene.add_entity(player)
-    Input.bind("UP","w")
-    Input.bind("DOWN","s")
-    Input.bind("Right","d")
-    Input.bind("Left","a")
-    
-    while running:
-        delta_ = clock.tick(FPS) / 1000
-        
-        for event in pyg.event.get():
-            if event.type == pyg.QUIT:
-                running = False
-        
-        Input.update()
-        scene.update(delta_)
-        
-        if Input.is_pressed("UP"):
-            player.velocity = Vector2D(0,-1)
-        if Input.is_pressed("DOWN"):
-            player.velocity = Vector2D(0,1)
-        if Input.is_pressed("Left"):
-            player.velocity = Vector2D(-1,0)
-        if Input.is_pressed("Right"):
-            player.velocity = Vector2D(1,0)
-
-        screen.fill((30, 30, 30))
-        scene.render(screen)
-        pyg.display.flip()
-
-        clock.tick(FPS)
-    
-    pyg.quit()
-
-if __name__ == "__main__":
-    ready()
     
